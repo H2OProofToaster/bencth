@@ -5,7 +5,7 @@
 #include "string.h"
 
 #include "allocator.h"
-#include "bencthc/src/scanner.h"
+#include "../lexer.h"
 
 void b_lexemeToLiteral(Token* t) {
 

@@ -9,7 +9,6 @@
 #include "utils/iHateLibC.h"
 #include "symbols.h"
 #include "utils/string.h"
-#include "structs.h"
 
 //forward declarations
 static Arena* blindParserArena;
@@ -74,23 +73,17 @@ Expression* parsePrimaryExpression(Context* context) {
 
     case IDENTIFIER :
 
-      //check for inentifier redefinition
-      if (isDefined(context->symbolTable, token)) {
-          
-          die("redefinition of identifier");
-      }
-      else {
-
-        insertSymbol(context->symbolTable, token);
-      }
-
       curr->type = EXPRESSION_IDENTIFIER;
       curr->identifier.identifier = token->literal.b_string;
+
+      break;
 
     case INTEGER :
 
       curr->type = EXPRESSION_CONSTANT;
       curr->constant.constant = token->literal.b_integer;
+
+      break;
 
     default :
 
@@ -173,8 +166,15 @@ Declaration* parseDeclaration(Context* context) {
 
   curr->identifier = p_consume(IDENTIFIER, "expected identifier for declaration");
 
+  //check for identifier redefinition
+  if (isDefined(context->symbolTable, curr->identifier)) {
+
+    die("redefinition of identifier");
+  }
+  curr->symbol = insertSymbol(context->symbolTable, curr->identifier);
+
   //there is an initializer
-  if (p_peek() == EQUALS) { curr->initializer = parseInitializer(context); }
+  if (p_peek()->type == EQUALS) { curr->initializer = parseInitializer(context); }
 
   return curr;
 }
@@ -241,6 +241,7 @@ Function* parseFunction(Context* context) {
     }
   }
   function->declarations = declarationHead;
+  declarationTail->next = NULL;
 
   //statements
   Statement* statementHead = NULL;
@@ -259,6 +260,7 @@ Function* parseFunction(Context* context) {
     }
   }
   function->statements = statementHead;
+  statementTail->next = NULL;
 
   //pop back to previous scope
   context->symbolTable = context->symbolTable->outerScope;

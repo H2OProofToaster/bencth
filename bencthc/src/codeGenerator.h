@@ -5,8 +5,8 @@
 #ifndef BENCTH_CODEGENERATOR_H
 #define BENCTH_CODEGENERATOR_H
 
-#include "structs.h"
+#include "parser.h"
 
-Arena* generate(const g_TranslationUnit* p, const char* name);
+int generate(const Source* s, const char* name);
 
 #endif //BENCTH_CODEGENERATOR_H

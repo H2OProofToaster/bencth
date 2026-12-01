@@ -2,7 +2,7 @@
 // Created by nick on 9/9/26.
 //
 
-#include "utils/symbols.h"
+#include "symbols.h"
 #include "utils/allocator.h"
 #include "utils/exit.h"
 #include "utils/string.h"

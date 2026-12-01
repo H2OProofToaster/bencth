@@ -6,6 +6,7 @@
 #define BENCTH_SYMBOLS_H
 
 #include "utils/allocator.h"
+#include "lexer.h"
 
 //symbols for lookup, stored in a linked list
 typedef struct Symbol {
@@ -14,6 +15,7 @@ typedef struct Symbol {
   struct Symbol* next;
 
   int offset; //filled in at codegen for stack lookup
+  int size;
 } Symbol;
 
 typedef struct SymbolTable{
@@ -23,7 +25,7 @@ typedef struct SymbolTable{
   Symbol* head;
   Symbol* tail;
 
-  struct SymbolTable* outerScope;
+  const struct SymbolTable* outerScope;
 } SymbolTable;
 
 SymbolTable* newSymbolTable(const SymbolTable* outer);

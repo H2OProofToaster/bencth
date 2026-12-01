@@ -40,6 +40,8 @@ typedef struct Initializer {
 
 typedef struct Declaration {
 
+    Symbol* symbol;
+
     Token* typeSpecifier;
     Token* identifier;
     Initializer* initializer;
@@ -73,6 +75,8 @@ typedef struct Function {
 } Function;
 
 typedef struct Source {
+
+    SymbolTable* symbolTable;
 
     Function* main;
 } Source;

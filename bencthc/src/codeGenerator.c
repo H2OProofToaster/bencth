@@ -4,19 +4,18 @@
 
 #include "codeGenerator.h"
 
+#include "parser.h"
 #include "utils/file.h"
 #include "utils/string.h"
 #include "utils/allocator.h"
 #include "utils/exit.h"
-#include "structs.h"
-
-char* generateExpr(SymbolTable* sT, const Expr* e);
+#include "symbols.h"
 
 static Arena* codegenArena = NULL;
 static int fd = -1;
-static int rspOffset = 0;
+static int stackOffset = 0;
 
-void writeInstr(const char* mnem, const int count, const char** ops) {
+void writeInstruction(const char* mnem, const int count, const char** ops) {
 
   //  mnem  ops
   //^^
@@ -103,207 +102,78 @@ void writeComment(const char* comment) {
   b_fwrite(fd, "\n", 1);
 }
 
-int stackAlloc(const int size) {
+int reserve(const int size) {
 
-  const char* ops[] = { b_concat(codegenArena, "$", b_intToString(codegenArena, size)), "%rsp" };
-  writeInstr("sub", 2, ops);
-  rspOffset += size;
-  return rspOffset;
+  stackOffset += size;
+  writeInstruction("subq", 2, (const char*[]) { b_concat(codegenArena, "$", b_intToString(codegenArena, size)), "%rsp" });
+  return stackOffset;
 }
 
-Symbol* getSymbol(const SymbolTable* sT, const char* name) {
+void generateDeclaration(const Declaration* declaration) {
 
-  for (Symbol* s = sT->head; s != NULL; s = s->next) {
+  //reserve space for declared type
+  switch (declaration->typeSpecifier->type) {
 
-    if ( b_strcmp(s->token->literal.b_string, name) == 0) { return s; }
+    case INT:
+      //reserve 4 bytes for int
+      declaration->symbol->size = 4;
+      declaration->symbol->offset = reserve(declaration->symbol->size);
+      break;
+
+    default :
+      die("unexpected type specifier");
   }
 
-  if (sT->outerScope != NULL) {
+  //store initialized value if one
+  if (declaration->initializer) {
 
-    Symbol* s = getSymbol(sT->outerScope, name);
-    if (s != NULL) { return s; }
-  }
-
-  //no outer scope
-  return NULL;
-}
-
-char* getStackOffset(const Symbol* s) {
-
-  return b_concat(codegenArena,
-                  b_concat(codegenArena, "-", b_intToString(codegenArena, s->offset)), //-offset
-                  "(%rbp)"); //-offset(%rbp)
-}
-
-char* generateBinary(SymbolTable* sT, const Expr* left, const TokenType op, const Expr* right) {
-
-  switch (op) {
-
-    case PLUS: {
-
-      //move left into rax
-      const char* ops1[] = { generateExpr(sT, left), "%rax" };
-      writeInstr("mov", 2, ops1);
-
-      //add right to rax
-      const char* ops2[] = { generateExpr(sT, right), "%rax" };
-      writeInstr("add", 2, ops2);
-
-      return "%rax";
-    }
-
-    case MINUS: {
-
-      //move left into rax
-      const char* ops1[] = { generateExpr(sT, left), "%rax" };
-      writeInstr("mov", 2, ops1);
-
-      //sub right from rax
-      const char* ops2[] = { generateExpr(sT, right), "%rax" };
-      writeInstr("sub", 2, ops2);
-
-      return "%rax";
-    }
-
-    case STAR: {
-
-      //move left into rax
-      const char* ops1[] = { generateExpr(sT, left), "%rax" };
-      writeInstr("mov", 2, ops1);
-
-      //mult rax by right
-      const char* ops2[] = { generateExpr(sT, right), "%rax" };
-      writeInstr("imul", 2, ops2);
-
-      return "%rax";
-    }
-
-    case FORWARD_SLASH: {
-
-      //move left into rax
-      const char* ops1[] = { generateExpr(sT, left), "%rax" };
-      writeInstr("mov", 2, ops1);
-
-      //sign extend rd
-      writeInstr("cqto", 0, NULL);
-
-      //divide by right
-      const char* ops2[] = { generateExpr(sT, right) };
-      writeInstr("idiv", 1, ops2);
-
-      return "%rax";
-    }
-
-    default:
-      die("expected binary operator");
-
+    writeInstruction("movq", 2, (const char*[]) { generateInitializer(declaration->initializer),
+                                                              b_concat (
+                                                                codegenArena,
+                                                                "-",
+                                                                b_concat (
+                                                                    codegenArena,
+                                                                    b_intToString(codegenArena, declaration->symbol->offset),
+                                                                    "(%rbp)"
+                                                                  )
+                                                                )
+                                                              });
   }
 }
 
-char* generateExpr(SymbolTable* sT, const Expr* e) {
+void generateFunction(const Function* function) {
 
-  switch (e->type) {
+  writeLabel(function->identifier->literal.b_string);
 
-    case EXPR_BINARY:
-      return generateBinary(sT, e->binary.left, e->binary.operator, e->binary.right);
+  //prologue
+  writeInstruction("pushq", 1, (const char*[]) { "%rbp" });
+  writeInstruction("movq", 2, (const char*[]) { "%rsp", "rbp" });
 
-    case EXPR_UNARY:
-      die("unary expressions not yet supported"); //return generateUnary(e->unary.op, e->unary.operand);
+  for (Declaration* declaration = function->declarations; declaration != NULL; declaration = declaration->next) {
 
-    case EXPR_LITERAL:
-      return b_concat(codegenArena, "$", b_intToString(codegenArena, e->literal.value));
-
-    case EXPR_VARIABLE:
-      return getStackOffset(getSymbol(sT, e->variable.name));
-
-    case EXPR_GROUPING:
-      return generateExpr(sT, e->grouping.inner);
-
-    case EXPR_ASSIGN:
-      die("assignment expressions not yet supported"); //ts is also going to fry me
-
-    default:
-      die("expected expression");
+    generateDeclaration(declaration);
   }
+
+  for (Statement* statement = function->statements; statement != NULL; statement = statement->next) {
+
+    generateStatement(statement);
+  }
+
+  //epilogue
+  writeInstruction("movq", 2, (const char*[]) { "%rbp", "%rsp" });
+  writeInstruction("popq", 1, (const char*[]) { "%rbp" });
+  writeInstruction("ret", 0, NULL);
 }
 
-void generateStatements(SymbolTable* sT, const g_FunctionDefinition* f) {
-
-  for (size_t i = 0; i < f->count; i++) {
-
-    switch (f->stmts[i]->type) {
-
-      case STMT_RETURN: {
-
-        const char* ops[] = { generateExpr(sT, f->stmts[i]->returnStmt.expr), "%rax" };
-        writeInstr("mov", 2, ops);
-        break;
-      }
-
-      case STMT_EXPR: {
-
-        //ex: foo = expr
-        //1. need to find where foo is on stack
-        //2. evaluate expression
-        //3. check if that still fits in the stack there
-        //4. write to stack (either in new or old spot based on 3)
-        Symbol* s = getSymbol(f->symbolTable, f->stmts[i]->exprStmt.identifier);
-        if (s == NULL) { die("undefined symbol"); }
-
-        const char* ops[] = { generateExpr(sT, f->stmts[i]->exprStmt.expr), getStackOffset(s) };
-        writeInstr("mov", 2, ops);
-        break;
-      }
-
-      case STMT_DECL: {
-
-        //ex: identifier bar = expr
-        //0. identifier (should (it is)) be already checked for dupes
-        //1. evaluate expression
-        //2. push onto stack
-        //3. store offset in symbol
-        Symbol* s = getSymbol(f->symbolTable, f->stmts[i]->declStmt.identifier);
-        if (s == NULL) { die("undefined symbol"); }
-        s->offset = stackAlloc(4);
-
-        if (f->stmts[i]->declStmt.expr != NULL) {
-
-          const char* ops[] = { generateExpr(sT, f->stmts[i]->declStmt.expr), getStackOffset(s) };
-          writeInstr("mov", 2, ops);
-        }
-        break;
-      }
-
-      default:
-        die("expected return statement");
-    }
-  }
-}
-
-Arena* generate(const g_TranslationUnit* p, const char* name) {
+int generate(const Source* s, const char* name) {
 
   codegenArena = b_allocArena();
 
   if (name != NULL) { fd = b_fopenWrite(b_concat(codegenArena, name, ".s")); }
   else { fd = b_fopenWrite("a.s"); }
-  if (fd < 0) { die("could not open output file"); }
 
-  //parser verified that entry point is called main
   writeDirective("globl", "main");
-  writeLabel("main");
+  generateFunction(s->main);
 
-  //prologue
-  const char* ops1[] = { "%rbp" };
-  writeInstr("push", 1, ops1);
-
-  const char* ops2[] = { "%rsp", "%rbp" };
-  writeInstr("mov", 2, ops2);
-
-  generateStatements(p->program->functionDefinition->symbolTable, p->program->functionDefinition);
-
-  //epilogue
-  writeInstr("leave", 0, NULL);
-  writeInstr("ret", 0, NULL);
-
-  return codegenArena;
+  return fd;
 }

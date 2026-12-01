@@ -5,7 +5,7 @@
 #ifndef BENCTH_STRING_H
 #define BENCTH_STRING_H
 
-#include "../structs.h"
+#include "../lexer.h"
 #include "allocator.h"
 
 void b_lexemeToLiteral(Token* t);

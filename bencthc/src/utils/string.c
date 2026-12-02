@@ -6,6 +6,7 @@
 
 #include "allocator.h"
 #include "../lexer.h"
+#include "iHateLibC.h"
 
 void b_lexemeToLiteral(Token* t) {
 
@@ -82,4 +83,21 @@ char* b_concat(Arena* a, const char* b, const char* c) {
   ret[b_strlen(b) + b_strlen(c)] = '\0';
 
   return ret;
+}
+
+char* b_concatArray(Arena* a, const int num, const char** chars) {
+
+  if (num == 0) { return NULL; }
+  else if (num == 1) { return *chars; }
+  else {
+
+    char* curr = b_concat(a, chars[0], chars[1]);
+    int currNum = 2;
+    while (currNum < num) {
+
+      curr = b_concat(a, curr, chars[num]);
+    }
+
+    return curr;
+  }
 }

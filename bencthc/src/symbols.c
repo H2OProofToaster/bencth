@@ -44,3 +44,14 @@ Symbol* insertSymbol(SymbolTable* sT, const Token* token) {
 
   return s;
 }
+
+Symbol* getSymbol(SymbolTable* sT, const Token* token) {
+
+  Symbol* curr = sT->head;
+  do {
+
+    if (b_strcmp(curr->token->literal.b_string, token->literal.b_string) == 0) { return curr; }
+
+    if (curr->next == NULL) { break; }
+  } while (curr = curr->next);
+}

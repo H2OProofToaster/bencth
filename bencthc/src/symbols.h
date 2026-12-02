@@ -31,5 +31,6 @@ typedef struct SymbolTable{
 SymbolTable* newSymbolTable(const SymbolTable* outer);
 int isDefined(const SymbolTable* sT, const Token* token);
 Symbol* insertSymbol(SymbolTable* sT, const Token* token);
+Symbol* getSymbol(const SymbolTable* sT, const Token* token);
 
 #endif //BENCTH_SYMBOLS_H

@@ -8,9 +8,8 @@
 #include "utils/allocator.h"
 #include "utils/string.h"
 #include "utils/syscalls/syscall.h"
-#include "structs.h"
 #include "lexer.h"
-#include "blindParser.h"
+#include "parser.h"
 #include "codeGenerator.h"
 
 int main(const int argc, char** argv) {
@@ -51,13 +50,13 @@ int main(const int argc, char** argv) {
 
   const Scanner* scanner = lex(fd);
 
-  const Parser* parser = parse(scanner);
+  const Source* source = parse(scanner);
 
-  Arena* codegenArena = generate(parser, name);
+  Arena* codegenArena = generate(source, name);
 
   //free arenas
   b_free(scanner->a);
-  b_free(parser->a);
+  b_free(source->a);
   b_free(codegenArena);
 
   return 0;

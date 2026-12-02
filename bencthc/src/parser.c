@@ -11,8 +11,9 @@
 #include "utils/string.h"
 
 //forward declarations
-static Arena* blindParserArena;
+static Arena* parserArena;
 static Scanner* scanner;
+static Context* context;
 
 //helpers for tokenstream
 Token* p_lookN(const size_t n) {
@@ -64,10 +65,10 @@ int p_try(const TokenType type) {
   }
 }
 
-Expression* parsePrimaryExpression(Context* context) {
+Expression* parsePrimaryExpression() {
 
   Token* token = p_advance();
-  Expression* curr = b_alloc(blindParserArena, sizeof(Expression));
+  Expression* curr = b_alloc(parserArena, sizeof(Expression));
 
   switch (token->type) {
 
@@ -93,74 +94,74 @@ Expression* parsePrimaryExpression(Context* context) {
   return curr;
 }
 
-Expression* parseMultiplicativeExpression(Context* context) {
+Expression* parseMultiplicativeExpression() {
 
-  Expression* accumulator = parsePrimaryExpression(context);
+  Expression* accumulator = parsePrimaryExpression();
 
   while (p_peek()->type == STAR || p_peek()->type == FORWARD_SLASH) {
 
-    Expression* curr = b_alloc(blindParserArena, sizeof(Expression));
+    Expression* curr = b_alloc(parserArena, sizeof(Expression));
     curr->type = EXPRESSION_BINARY;
     curr->binary.left = accumulator;
     curr->binary.operator = p_advance()->type;
-    curr->binary.right = parsePrimaryExpression(context);
+    curr->binary.right = parsePrimaryExpression();
     accumulator = curr;
   }
 
   return accumulator;
 }
 
-Expression* parseAdditiveExpression(Context* context) {
+Expression* parseAdditiveExpression() {
 
-  Expression* accumulator = parseMultiplicativeExpression(context);
+  Expression* accumulator = parseMultiplicativeExpression();
 
   while (p_peek()->type == PLUS || p_peek()->type == MINUS) {
 
-    Expression* curr = b_alloc(blindParserArena, sizeof(Expression));
+    Expression* curr = b_alloc(parserArena, sizeof(Expression));
     curr->type = EXPRESSION_BINARY;
     curr->binary.left = accumulator;
     curr->binary.operator = p_advance()->type;
-    curr->binary.right = parseMultiplicativeExpression(context);
+    curr->binary.right = parseMultiplicativeExpression();
     accumulator = curr;
   }
 
   return accumulator;
 }
 
-Expression* parseAssignmentExpression(Context* context) {
+Expression* parseAssignmentExpression() {
 
-  Expression* accumulator = parseAdditiveExpression(context);
+  Expression* accumulator = parseAdditiveExpression();
 
   while (p_peek()->type == EQUALS) {
 
-    Expression* curr = b_alloc(blindParserArena, sizeof(Expression));
+    Expression* curr = b_alloc(parserArena, sizeof(Expression));
     curr->type = EXPRESSION_BINARY;
     curr->binary.left = accumulator;
     curr->binary.operator = p_advance()->type;
-    curr->binary.right = parseAdditiveExpression(context);
+    curr->binary.right = parseAdditiveExpression();
     accumulator = curr;
   }
 
   return accumulator;
 }
 
-Expression* parseExpression(Context* context) {
+Expression* parseExpression() {
 
-  return parseAssignmentExpression(context);
+  return parseAssignmentExpression();
 }
 
-Initializer* parseInitializer(Context* context) {
+Initializer* parseInitializer() {
 
-  Initializer* curr = b_alloc(blindParserArena, sizeof(Initializer));
+  Initializer* curr = b_alloc(parserArena, sizeof(Initializer));
 
-  curr->assignmentExpression = parseAssignmentExpression(context);
+  curr->assignmentExpression = parseAssignmentExpression();
 
   return curr;
 }
 
-Declaration* parseDeclaration(Context* context) {
+Declaration* parseDeclaration() {
 
-  Declaration* curr = b_alloc(blindParserArena, sizeof(Declaration));
+  Declaration* curr = b_alloc(parserArena, sizeof(Declaration));
 
   curr->typeSpecifier = p_consume(INT, "only integer declarations are supported");
 
@@ -174,14 +175,14 @@ Declaration* parseDeclaration(Context* context) {
   curr->symbol = insertSymbol(context->symbolTable, curr->identifier);
 
   //there is an initializer
-  if (p_peek()->type == EQUALS) { curr->initializer = parseInitializer(context); }
+  if (p_peek()->type == EQUALS) { curr->initializer = parseInitializer(); }
 
   return curr;
 }
 
-Statement* parseStatement(Context* context) {
+Statement* parseStatement() {
 
-  Statement* curr = b_alloc(blindParserArena, sizeof(Statement));
+  Statement* curr = b_alloc(parserArena, sizeof(Statement));
 
   if (p_try(RETURN)) {
 
@@ -193,7 +194,7 @@ Statement* parseStatement(Context* context) {
       curr->jump.expression = NULL; 
       return curr; 
     }
-    curr->jump.expression = parseExpression(context);
+    curr->jump.expression = parseExpression();
     return curr;
   }
 
@@ -205,17 +206,18 @@ Statement* parseStatement(Context* context) {
     curr->expression.expression = NULL;
     return curr;
   }
-  curr->expression.expression = parseExpression(context);
+  curr->expression.expression = parseExpression();
   return curr;
 }
 
-Function* parseFunction(Context* context) {
+Function* parseFunction() {
 
-  Function* function = b_alloc(blindParserArena, sizeof(Function));
+  Function* function = b_alloc(parserArena, sizeof(Function));
 
-  //push new scope for function
+  //push new scope for function symbol table
   function->symbolTable = newSymbolTable(context->symbolTable);
   context->symbolTable = function->symbolTable;
+
 
   function->returnType = p_consume(INT, "expected integer return type for function definition");
   function->identifier = p_consume(IDENTIFIER, "expected identifier after function return type");
@@ -231,12 +233,12 @@ Function* parseFunction(Context* context) {
 
     if (!declarationHead) {
 
-      declarationHead = parseDeclaration(context);
+      declarationHead = parseDeclaration();
       declarationTail = declarationHead;
     }
     else {
 
-      declarationTail->next = parseDeclaration(context);
+      declarationTail->next = parseDeclaration();
       declarationTail = declarationTail->next;
     }
   }
@@ -250,12 +252,12 @@ Function* parseFunction(Context* context) {
 
     if (!statementHead) {
 
-      statementHead = parseStatement(context);
+      statementHead = parseStatement();
       statementTail = statementHead;
     }
     else {
 
-      statementTail->next = parseStatement(context);
+      statementTail->next = parseStatement();
       statementTail = statementTail->next;
     }
   }
@@ -270,6 +272,9 @@ Function* parseFunction(Context* context) {
 
 Source* parse(Scanner* s) {
   
+  //set up parsing arena
+  parserArena = b_allocArena();
+
   //set up scanner
   scanner = s;  
 
@@ -278,15 +283,20 @@ Source* parse(Scanner* s) {
   if (p_peekNext()->type != IDENTIFIER) { die("source does not begin with function definition"); }
   if (b_strcmp(p_peekNext()->literal.b_string, "main") != 0) { die("source does not begin with definition for \"main\""); }
 
-  Source* source = b_alloc(blindParserArena, sizeof(Source));
+  Source* source = b_alloc(parserArena, sizeof(Source));
 
   //create parsing context
-  Context* context = b_alloc(blindParserArena, sizeof(Context));
+  context = b_alloc(parserArena, sizeof(Context));
+  source->context = context;
 
+  //create symbol table
   source->symbolTable = newSymbolTable(NULL);
   context->symbolTable = source->symbolTable;
 
-  source->main = parseFunction(context);
+  //assign arena
+  source->a = parserArena;
+
+  source->main = parseFunction();
 
   return source;
 }

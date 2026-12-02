@@ -77,6 +77,8 @@ typedef struct Function {
 typedef struct Source {
 
     SymbolTable* symbolTable;
+    Context* context;
+    Arena* a;
 
     Function* main;
 } Source;

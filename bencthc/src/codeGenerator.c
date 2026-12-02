@@ -14,6 +14,7 @@
 static Arena* codegenArena = NULL;
 static int fd = -1;
 static int stackOffset = 0;
+static Context* context;
 
 void writeInstruction(const char* mnem, const int count, const char** ops) {
 
@@ -109,6 +110,68 @@ int reserve(const int size) {
   return stackOffset;
 }
 
+char* getStackOffset(Symbol* s) {
+  
+  return b_concatArr(codegenArena, 3, (const char*[]) { "-", s->offset, "(%rbp)" } );
+}
+
+char* generateBinaryExpression(const Expression* expression) {
+
+  switch (expression->type) {
+
+    case EXPRESSION_CONSTANT:
+      return b_concat(codegenArena, "$", b_intToString(codegenArena, expression->constant.constant));
+    
+    case EXPRESSION_IDENTIFIER:
+      return getStackOffset(getSymbol(context->symbolTable, expression->identifier.identifier));
+
+    case EXPRESSION_BINARY:
+
+      //load arguments into rax and rdx
+      //move first argument into rax
+      //movq <left>, %rax
+      writeInstruction("movq", 2, (const char*[]) { generateBinaryExpression(expression->binary.left), "%rax"} );
+
+      //move second argument into rbx
+      //movq <right>, %rbx
+      writeInstruction("movq", 2, (const char*[]) { generateBinaryExpression(expression->binary.right), "%rbx"} );
+
+      switch (expression->binary.operator) {
+
+        case PLUS:
+          writeInstruction("addq", 2, (const char*[]) { "%rbx", "%rax"} );
+
+        case MINUS:
+          writeInstruction("subq", 2, (const char*[]) { "%rbx", "%rax"} );
+
+        case STAR:
+          writeInstruction("imul", 2, (const char*[]) { "%rbx", "%rax"} );
+
+        case FORWARD_SLASH: //clean division only; remainder gets thrown away
+          writeInstruction("cqo", 0, NULL); //sign extend rdx from rax
+          writeInstruction("idiv", 1, (const char*[]) { "%rbx" } );
+      }
+  }
+
+  return "%rax";
+}
+
+/* # Generate Initializer 
+ * Returns the address of the final calculated value of an initalizer,
+ * or if it can be calculated at compile time, that number directly
+*/
+char* generateInitializer(const Initializer* initializer, const TokenType type) {
+
+  switch (type) {
+
+    case INT:
+      return generateBinaryExpression(initializer->assignmentExpression);
+
+    default:
+      die("unexpected type specifier");
+  }
+}
+
 void generateDeclaration(const Declaration* declaration) {
 
   //reserve space for declared type
@@ -127,17 +190,7 @@ void generateDeclaration(const Declaration* declaration) {
   //store initialized value if one
   if (declaration->initializer) {
 
-    writeInstruction("movq", 2, (const char*[]) { generateInitializer(declaration->initializer),
-                                                              b_concat (
-                                                                codegenArena,
-                                                                "-",
-                                                                b_concat (
-                                                                    codegenArena,
-                                                                    b_intToString(codegenArena, declaration->symbol->offset),
-                                                                    "(%rbp)"
-                                                                  )
-                                                                )
-                                                              });
+    writeInstruction("movq", 2, (const char*[]) { generateInitializer(declaration->initializer, declaration->typeSpecifier->type), getStackOffset(declaration->symbol) } );
   }
 }
 
@@ -168,6 +221,7 @@ void generateFunction(const Function* function) {
 int generate(const Source* s, const char* name) {
 
   codegenArena = b_allocArena();
+  context = s->context;
 
   if (name != NULL) { fd = b_fopenWrite(b_concat(codegenArena, name, ".s")); }
   else { fd = b_fopenWrite("a.s"); }

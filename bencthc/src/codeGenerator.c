@@ -110,12 +110,12 @@ int reserve(const int size) {
   return stackOffset;
 }
 
-char* getStackOffset(Symbol* s) {
+char* getStackOffset(const Symbol* s) {
   
-  return b_concatArr(codegenArena, 3, (const char*[]) { "-", s->offset, "(%rbp)" } );
+  return b_concatArray(codegenArena, 3, (const char*[]) { "-", b_intToString(codegenArena, s->offset), "(%rbp)" } );
 }
 
-char* generateBinaryExpression(const Expression* expression) {
+char* generateExpression(const Expression* expression) {
 
   switch (expression->type) {
 
@@ -127,14 +127,23 @@ char* generateBinaryExpression(const Expression* expression) {
 
     case EXPRESSION_BINARY:
 
+      if (expression->binary.operator == EQUALS) {
+
+        //left is guaranteed to be an identifier from parsing
+        writeInstruction("movq", 2, (const char*[]) { generateExpression(expression->binary.right),
+                                                                  getStackOffset(getSymbol(context->symbolTable, expression->binary.left->identifier.identifier)) } );
+
+        return NULL;
+      }
+
       //load arguments into rax and rdx
       //move first argument into rax
       //movq <left>, %rax
-      writeInstruction("movq", 2, (const char*[]) { generateBinaryExpression(expression->binary.left), "%rax"} );
+      writeInstruction("movq", 2, (const char*[]) { generateExpression(expression->binary.left), "%rax"} );
 
       //move second argument into rbx
       //movq <right>, %rbx
-      writeInstruction("movq", 2, (const char*[]) { generateBinaryExpression(expression->binary.right), "%rbx"} );
+      writeInstruction("movq", 2, (const char*[]) { generateExpression(expression->binary.right), "%rbx"} );
 
       switch (expression->binary.operator) {
 
@@ -150,6 +159,9 @@ char* generateBinaryExpression(const Expression* expression) {
         case FORWARD_SLASH: //clean division only; remainder gets thrown away
           writeInstruction("cqo", 0, NULL); //sign extend rdx from rax
           writeInstruction("idiv", 1, (const char*[]) { "%rbx" } );
+
+        default:
+          die("unexpected operator");
       }
   }
 
@@ -157,7 +169,7 @@ char* generateBinaryExpression(const Expression* expression) {
 }
 
 /* # Generate Initializer 
- * Returns the address of the final calculated value of an initalizer,
+ * Returns the address of the final calculated value of an initializer,
  * or if it can be calculated at compile time, that number directly
 */
 char* generateInitializer(const Initializer* initializer, const TokenType type) {
@@ -165,7 +177,7 @@ char* generateInitializer(const Initializer* initializer, const TokenType type) 
   switch (type) {
 
     case INT:
-      return generateBinaryExpression(initializer->assignmentExpression);
+      return generateExpression(initializer->assignmentExpression);
 
     default:
       die("unexpected type specifier");
@@ -190,7 +202,25 @@ void generateDeclaration(const Declaration* declaration) {
   //store initialized value if one
   if (declaration->initializer) {
 
-    writeInstruction("movq", 2, (const char*[]) { generateInitializer(declaration->initializer, declaration->typeSpecifier->type), getStackOffset(declaration->symbol) } );
+    writeInstruction("movq", 2, (const char*[]) { generateInitializer(declaration->initializer, declaration->typeSpecifier->type),
+                                                              getStackOffset(declaration->symbol) } );
+  }
+}
+
+void generateStatement(const Statement* statement) {
+
+  switch (statement->type) {
+
+    case STATEMENT_EXPRESSION:
+      generateExpression(statement->expression.expression);
+      return;
+
+    case STATEMENT_JUMP:
+      //return is the only jump keyword right now
+      //move return value into rax
+      //mov <expression>, %rax
+      writeInstruction("movq", 2, (const char*[]) { generateExpression(statement->expression.expression), "%rax" } );
+      return;
   }
 }
 

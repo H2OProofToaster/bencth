@@ -25,12 +25,12 @@ typedef struct SymbolTable{
   Symbol* head;
   Symbol* tail;
 
-  const struct SymbolTable* outerScope;
+  struct SymbolTable* outerScope;
 } SymbolTable;
 
 SymbolTable* newSymbolTable(const SymbolTable* outer);
 int isDefined(const SymbolTable* sT, const Token* token);
 Symbol* insertSymbol(SymbolTable* sT, const Token* token);
-Symbol* getSymbol(const SymbolTable* sT, const Token* token);
+Symbol* getSymbol(const SymbolTable* sT, const char* name);
 
 #endif //BENCTH_SYMBOLS_H

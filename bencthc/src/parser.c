@@ -131,6 +131,7 @@ Expression* parseAdditiveExpression() {
 Expression* parseAssignmentExpression() {
 
   Expression* accumulator = parseAdditiveExpression();
+  if (accumulator->type != EXPRESSION_IDENTIFIER) { die("expected identifier on left side of assignment"); }
 
   while (p_peek()->type == EQUALS) {
 

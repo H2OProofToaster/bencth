@@ -5,7 +5,7 @@
 #ifndef BENCTH_LEXER_H
 #define BENCTH_LEXER_H
 
-#include "utils/allocator.h"
+#include "allocator.h"
 
 //logical value that a token can have
 typedef enum {

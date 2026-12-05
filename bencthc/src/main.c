@@ -2,12 +2,12 @@
 // Created by nick on 6/26/26.
 //
 
-#include "utils/file.h"
-#include "utils/print.h"
-#include "utils/exit.h"
-#include "utils/allocator.h"
-#include "utils/string.h"
-#include "utils/syscalls/syscall.h"
+#include "file.h"
+#include "print.h"
+#include "exit.h"
+#include "allocator.h"
+#include "string.h"
+#include "syscall.h"
 #include "lexer.h"
 #include "parser.h"
 #include "codeGenerator.h"

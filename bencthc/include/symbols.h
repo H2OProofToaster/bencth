@@ -5,7 +5,7 @@
 #ifndef BENCTH_SYMBOLS_H
 #define BENCTH_SYMBOLS_H
 
-#include "utils/allocator.h"
+#include "allocator.h"
 #include "lexer.h"
 
 //symbols for lookup, stored in a linked list

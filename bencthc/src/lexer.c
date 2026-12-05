@@ -4,11 +4,10 @@
 
 #include "lexer.h"
 
-#include "utils/file.h"
-#include "utils/exit.h"
-#include "utils/print.h"
-#include "utils/memory.h"
-#include "utils/string.h"
+#include "file.h"
+#include "exit.h"
+#include "print.h"
+#include "memory.h"
 
 int isDigit(const char c) { return c >= '0' && c <= '9'; }
 
@@ -17,6 +16,21 @@ int isAlpha(const char c) { return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= '
 int isAlphaNumeric(const char c) { return isAlpha(c) || isDigit(c); }
 
 int isAtEnd(const Scanner* s) { return s->curr >= s->source + s->length; }
+
+void b_lexemeToLiteral(Token* t) {
+
+  //allocate space in scanner arena
+  //hypothetically done right after the token struct,
+  //as it's allocated during scanning
+  t->literal.b_string = b_alloc(t->a, t->length + 1);
+
+  for (size_t i = 0; i < t->length; i++) {
+
+    t->literal.b_string[i] = t->lexeme[i];
+  }
+
+  t->literal.b_string[t->length] = '\0';
+}
 
 //eat one char
 char* l_advance(Scanner* s) { return s->curr++; }

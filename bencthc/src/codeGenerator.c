@@ -5,10 +5,10 @@
 #include "codeGenerator.h"
 
 #include "parser.h"
-#include "utils/file.h"
-#include "utils/string.h"
-#include "utils/allocator.h"
-#include "utils/exit.h"
+#include "file.h"
+#include "string.h"
+#include "allocator.h"
+#include "exit.h"
 #include "symbols.h"
 
 static Arena* codegenArena = NULL;

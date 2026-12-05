@@ -3,7 +3,7 @@
 //
 
 #include "exit.h"
-#include "syscalls/syscall.h"
+#include "syscall.h"
 #include "string.h"
 
 _Noreturn void die(const char* err) {

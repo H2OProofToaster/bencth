@@ -1,7 +1,5 @@
 # CMake build directories
-cmake-build-*/
 build/
-out/
 
 # CMake generated files
 CMakeCache.txt
@@ -41,6 +39,3 @@ launch.json
 # OS specific
 .DS_Store
 Thumbs.db
-
-# Clangd
-.clangd

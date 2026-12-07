@@ -248,7 +248,7 @@ void generateFunction(const Function* function) {
   writeInstruction("ret", 0, NULL);
 }
 
-int generate(const Source* s, const char* name) {
+Arena* generate(const Source* s, const char* name) {
 
   codegenArena = b_allocArena();
   context = s->context;
@@ -259,5 +259,5 @@ int generate(const Source* s, const char* name) {
   writeDirective("globl", "main");
   generateFunction(s->main);
 
-  return fd;
+  return codegenArena;
 }

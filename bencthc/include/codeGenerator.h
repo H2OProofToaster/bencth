@@ -7,6 +7,6 @@
 
 #include "parser.h"
 
-int generate(const Source* s, const char* name);
+Arena* generate(const Source* s, const char* name);
 
 #endif //BENCTH_CODEGENERATOR_H

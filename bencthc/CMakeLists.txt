@@ -13,3 +13,5 @@ target_link_libraries(bencthc PRIVATE
     bencth::bencth
     bencth_start
 )
+
+install(TARGETS bencthc RUNTIME DESTINATION bin)

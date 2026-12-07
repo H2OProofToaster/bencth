@@ -50,7 +50,7 @@ int main(const int argc, char** argv) {
 
   const Scanner* scanner = lex(fd);
 
-  const Source* source = parse(scanner);
+  const Source* source = parse((Scanner*)scanner);
 
   Arena* codegenArena = generate(source, name);
 

@@ -3,9 +3,9 @@
 //
 
 #include "symbols.h"
-#include "utils/allocator.h"
-#include "utils/exit.h"
-#include "utils/string.h"
+#include "allocator.h"
+#include "exit.h"
+#include "string.h"
 
 static Arena* symbolArena = NULL;
 

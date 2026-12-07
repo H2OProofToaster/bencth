@@ -4,11 +4,11 @@
 
 #include "parser.h"
 
-#include "utils/exit.h"
-#include "utils/allocator.h"
-#include "utils/iHateLibC.h"
+#include "exit.h"
+#include "allocator.h"
+#include "iHateLibC.h"
 #include "symbols.h"
-#include "utils/string.h"
+#include "string.h"
 
 //forward declarations
 static Arena* parserArena;

@@ -3,9 +3,8 @@
 //
 
 #include "print.h"
-
 #include "string.h"
-#include "syscalls/syscall.h"
+#include "syscall.h"
 
 void b_printString(const char *s) {
 

@@ -6,7 +6,7 @@
 #define BENCTH_FILE_H
 
 #include "allocator.h"
-#include "syscalls/syscall.h"
+#include "syscall.h"
 
 int b_fopen(const char* path, int flags, int mode);
 int b_fopenRead(const char* path);

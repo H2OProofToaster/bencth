@@ -68,19 +68,17 @@ char* b_concat(Arena* a, const char* b, const char* c) {
   return ret;
 }
 
-char* b_concatArray(Arena* a, const int num, const char** chars) {
+const char* b_concatArray(Arena* a, const int num, const char** chars) {
 
   if (num == 0) { return NULL; }
-  else if (num == 1) { return *chars; }
-  else {
+  if (num == 1) { return *chars; }
 
-    char* curr = b_concat(a, chars[0], chars[1]);
-    int currNum = 2;
-    while (currNum < num) {
+  char* curr = b_concat(a, chars[0], chars[1]);
+  int currNum = 2;
+  while (currNum < num) {
 
-      curr = b_concat(a, curr, chars[num]);
-    }
-
-    return curr;
+    curr = b_concat(a, curr, chars[num]);
   }
+
+  return curr;
 }

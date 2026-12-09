@@ -29,7 +29,7 @@ Arena* b_allocArenaSize(const size_t size) {
 void* b_alloc(Arena* a, size_t size) {
 
   //round size to nearest byte to avoid shenanigans
-  size = size + 7 & ~7;
+  size = (size + 7) & ~7;
 
   //check for overflow
   if (a->cap < a->curr + size) { die("arena overflow"); }

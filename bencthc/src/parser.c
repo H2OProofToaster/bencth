@@ -173,10 +173,12 @@ Declaration* parseDeclaration() {
 
     die("redefinition of identifier");
   }
-  curr->symbol = insertSymbol(context->symbolTable, curr->identifier);
+  curr->symbol = insertSymbol((SymbolTable*)context->symbolTable, curr->identifier);
 
   //there is an initializer
   if (p_peek()->type == EQUALS) { curr->initializer = parseInitializer(); }
+
+  p_consume(SEMICOLON, "expected semicolon after declaration");
 
   return curr;
 }
@@ -185,30 +187,33 @@ Statement* parseStatement() {
 
   Statement* curr = b_alloc(parserArena, sizeof(Statement));
 
-  if (p_try(RETURN)) {
+  switch (p_peek()->type) {
 
-    curr->type = STATEMENT_JUMP;
+    case RETURN:
+      curr->type = STATEMENT_JUMP;
 
-    //check for empty expression
-    if (p_try(SEMICOLON)) { 
-      
-      curr->jump.expression = NULL; 
-      return curr; 
-    }
-    curr->jump.expression = parseExpression();
-    return curr;
+      //check for empty expression
+      if (p_try(SEMICOLON)) {
+
+        curr->jump.expression = NULL;
+        return curr;
+      }
+      curr->jump.expression = parseExpression();
+      return curr;
+
+    default:
+      curr->type = STATEMENT_EXPRESSION;
+
+      //check for empty expression
+      if (p_try(SEMICOLON)) {
+
+        curr->expression.expression = NULL;
+        return curr;
+      }
+      curr->expression.expression = parseExpression();
+      p_consume(SEMICOLON, "expected semicolon after expression statement");
+      return curr;
   }
-
-  curr->type = STATEMENT_EXPRESSION;
-
-  //check for empty expression
-  if (p_try(SEMICOLON)) {
-
-    curr->expression.expression = NULL;
-    return curr;
-  }
-  curr->expression.expression = parseExpression();
-  return curr;
 }
 
 Function* parseFunction() {
@@ -219,9 +224,12 @@ Function* parseFunction() {
   function->symbolTable = newSymbolTable(context->symbolTable);
   context->symbolTable = function->symbolTable;
 
-
   function->returnType = p_consume(INT, "expected integer return type for function definition");
   function->identifier = p_consume(IDENTIFIER, "expected identifier after function return type");
+
+  p_consume(LEFT_PAREN, "expected left parenthesis after function identifier");
+  p_consume(RIGHT_PAREN, "expected right parenthesis after left parenthesis");
+  p_consume(LEFT_BRACE, "expected left brace after right parenthesis");
 
   //in C89 compound statements (the `{ ... }` part of a function) puts all declaration before any statements
 
@@ -264,6 +272,8 @@ Function* parseFunction() {
   }
   function->statements = statementHead;
   statementTail->next = NULL;
+
+  p_consume(RIGHT_BRACE, "expected right brace after function body");
 
   //pop back to previous scope
   context->symbolTable = context->symbolTable->outerScope;

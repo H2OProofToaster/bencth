@@ -12,7 +12,7 @@
 
 typedef struct Context {
 
-    SymbolTable* symbolTable;
+    const SymbolTable* symbolTable;
 
     struct Function* currentFunction;
     Token* returnType;

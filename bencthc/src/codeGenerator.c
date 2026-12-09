@@ -110,12 +110,12 @@ int reserve(const int size) {
   return stackOffset;
 }
 
-char* getStackOffset(const Symbol* s) {
+const char* getStackOffset(const Symbol* s) {
   
   return b_concatArray(codegenArena, 3, (const char*[]) { "-", b_intToString(codegenArena, s->offset), "(%rbp)" } );
 }
 
-char* generateExpression(const Expression* expression) {
+const char* generateExpression(const Expression* expression) {
 
   switch (expression->type) {
 
@@ -149,16 +149,20 @@ char* generateExpression(const Expression* expression) {
 
         case PLUS:
           writeInstruction("addq", 2, (const char*[]) { "%rbx", "%rax"} );
+          break;
 
         case MINUS:
           writeInstruction("subq", 2, (const char*[]) { "%rbx", "%rax"} );
+          break;
 
         case STAR:
           writeInstruction("imul", 2, (const char*[]) { "%rbx", "%rax"} );
+          break;
 
         case FORWARD_SLASH: //clean division only; remainder gets thrown away
           writeInstruction("cqo", 0, NULL); //sign extend rdx from rax
           writeInstruction("idiv", 1, (const char*[]) { "%rbx" } );
+          break;
 
         default:
           die("unexpected operator");
@@ -172,7 +176,7 @@ char* generateExpression(const Expression* expression) {
  * Returns the address of the final calculated value of an initializer,
  * or if it can be calculated at compile time, that number directly
 */
-char* generateInitializer(const Initializer* initializer, const TokenType type) {
+const char* generateInitializer(const Initializer* initializer, const TokenType type) {
 
   switch (type) {
 

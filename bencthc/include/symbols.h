@@ -25,7 +25,7 @@ typedef struct SymbolTable{
   Symbol* head;
   Symbol* tail;
 
-  struct SymbolTable* outerScope;
+  const struct SymbolTable* outerScope;
 } SymbolTable;
 
 SymbolTable* newSymbolTable(const SymbolTable* outer);

@@ -39,3 +39,6 @@ launch.json
 # OS specific
 .DS_Store
 Thumbs.db
+
+# clang
+.clang-tidy

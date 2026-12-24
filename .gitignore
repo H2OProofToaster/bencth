@@ -1,8 +1,8 @@
 # tools
-blibc/*
-bencthc/*
-benctha/*
-bencthl/*
+blibc/
+bencthc/
+benctha/
+bencthl/
 
 # CMake build directories
 build/

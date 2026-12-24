@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.28.3)
-project(bencth VERSION 1.0.0 LANGUAGES C)
+project(bencth VERSION 89.1.0 LANGUAGES C)
 
 enable_testing()
 

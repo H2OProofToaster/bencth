@@ -47,5 +47,8 @@ launch.json
 .DS_Store
 Thumbs.db
 
+# packaging
+dist/
+
 # clang
 .clang-tidy

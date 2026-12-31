@@ -20,3 +20,5 @@ add_executable(bencth_driver
 
 set_target_properties(bencth_driver PROPERTIES OUTPUT_NAME bencth)
 target_link_libraries(bencth_driver PRIVATE bencth_options c::c)
+
+install(TARGETS bencth_driver RUNTIME DESTINATION bin)

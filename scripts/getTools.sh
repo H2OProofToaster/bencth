@@ -14,7 +14,7 @@ while getopts ":dcsh" opt; do
     d) DEV=true ;;
     c) CHECK=true ;;
     s) STRICT=true; CHECK=true ;;
-    h) echo "Usage: -d clones full tool instead of flag listed in manifest; -c turns on confirmation that existing tools match manifest tag (does not clone tools); -s turns on --check implicitly and fails on a mismatch; -h prints this"
+    h) echo "Usage: -d clones full tool instead of flag listed in manifest; -c turns on confirmation that existing tools match manifest tag (does not clone tools); -s turns on --check implicitly and fails on a mismatch; -h prints this"; exit 0 ;;
     \?)
       echo "Invalid option: -$OPTARG" >&2
       exit 1

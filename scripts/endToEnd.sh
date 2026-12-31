@@ -32,7 +32,7 @@ FAILS=0
 for DIR in "$TESTS"/*/; do
   TEST=$(basename "$DIR")
   EXPECTED=$(cat "$DIR/expected")
-  OUT="$TEMP/work/$NAME"
+  OUT="$TEMP/work/$TEST"
 
   mkdir -p "$TEMP/work"
 
